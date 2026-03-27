@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ocean Depths — Into the Abyss</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ░░ GRAIN OVERLAY — cinematic film texture ░░ -->
+  <canvas id="grainCanvas" class="grain-canvas"></canvas>
+
+  <!-- ░░ CUSTOM CURSOR ░░ -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-trail" id="cursorTrail"></div>
+
+  <!-- ░░ FLASHLIGHT (Midnight + Abyssal) ░░ -->
+  <div id="flashlight"></div>
+
+  <!-- ░░ DEPTH METER ░░ -->
+  <div class="depth-meter" id="depthMeter">
+    <div class="depth-label">DEPTH</div>
+    <div class="depth-value" id="depthValue">0m</div>
+    <div class="depth-bar-container">
+      <div class="depth-bar-fill" id="depthBarFill"></div>
+    </div>
+    <div class="depth-zones">
+      <span>Sunlight</span>
+      <span>Twilight</span>
+      <span>Midnight</span>
+      <span>Abyssal</span>
+      <span>Hadal</span>
+    </div>
+  </div>
+
+  <!-- ░░ PRESSURE GAUGE ░░ -->
+  <div class="pressure-gauge" id="pressureGauge">
+    <svg viewBox="0 0 80 80" width="80" height="80">
+      <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(100,200,255,0.15)" stroke-width="2"/>
+      <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(100,200,255,0.6)" stroke-width="2"
+        stroke-dasharray="220" stroke-dashoffset="220" id="pressureArc"
+        stroke-linecap="round" transform="rotate(-90 40 40)"/>
+      <text x="40" y="36" text-anchor="middle" fill="rgba(100,200,255,0.9)" font-size="8" font-family="Space Mono">ATM</text>
+      <text x="40" y="48" text-anchor="middle" fill="white" font-size="10" font-family="Space Mono" id="pressureValue">1</text>
+    </svg>
+  </div>
+
+  <!-- ░░ SOUND TOGGLE ░░ -->
+  <button class="sound-toggle" id="soundToggle" aria-label="Toggle ambient sound">
+    <svg class="sound-icon" id="soundIconOn" width="20" height="18" viewBox="0 0 20 18" fill="none">
+      <rect x="0" y="5" width="3" height="8" rx="1.5" fill="currentColor"/>
+      <rect x="5" y="2" width="3" height="14" rx="1.5" fill="currentColor"/>
+      <rect x="10" y="0" width="3" height="18" rx="1.5" fill="currentColor"/>
+      <rect x="15" y="2" width="3" height="14" rx="1.5" fill="currentColor"/>
+    </svg>
+    <svg class="sound-icon" id="soundIconOff" width="20" height="18" viewBox="0 0 20 18" fill="none" style="display:none">
+      <rect x="0" y="5" width="3" height="8" rx="1.5" fill="currentColor" opacity="0.3"/>
+      <rect x="5" y="2" width="3" height="14" rx="1.5" fill="currentColor" opacity="0.3"/>
+      <rect x="10" y="0" width="3" height="18" rx="1.5" fill="currentColor" opacity="0.3"/>
+      <rect x="15" y="2" width="3" height="14" rx="1.5" fill="currentColor" opacity="0.3"/>
+      <line x1="0" y1="0" x2="20" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- ░░ LOADING SCREEN ░░ -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-content">
+      <div class="sonar-ring"></div>
+      <div class="sonar-ring" style="animation-delay:0.6s"></div>
+      <div class="sonar-ring" style="animation-delay:1.2s"></div>
+      <div class="sonar-dot"></div>
+      <h1 class="loading-title">OCEAN DEPTHS</h1>
+      <p class="loading-sub">Preparing descent...</p>
+      <div class="loading-progress">
+        <div class="loading-bar" id="loadingBar"></div>
+      </div>
+      <p class="loading-note">↓ Click BEGIN DESCENT to activate sound</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       §1  SURFACE / SUNLIGHT ZONE
+  ═══════════════════════════════════════ -->
+  <section class="section section-surface" id="sec-surface" data-depth="0">
+    <canvas class="wave-canvas" id="waveCanvas"></canvas>
+    <div class="bubbles-container" id="bubblesContainer"></div>
+    <div class="surface-light"></div>
+    <div class="surface-rays"></div>
+
+    <!-- Cinematic narrative (fixed bar — no overlap) -->
+    <div class="narrative-bar" id="narr-surface">
+      <span class="narr-text" data-text="You stand at the edge of the known world."></span>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-eyebrow">AN INTERACTIVE JOURNEY</div>
+      <h1 class="hero-title">
+        <span class="line-reveal">INTO THE</span>
+        <span class="line-reveal italic" style="animation-delay:0.4s">ABYSS</span>
+      </h1>
+      <p class="hero-desc line-reveal" style="animation-delay:0.7s">
+        Descend through five ocean layers — from sunlit shores to the crushing hadal trenches.
+        Every meter deeper is a world unknown.
+      </p>
+      <div class="hero-cta line-reveal" style="animation-delay:1s">
+        <button class="dive-btn" id="diveBtn">
+          <span>BEGIN DESCENT</span>
+          <div class="btn-ripple"></div>
+        </button>
+        <div class="scroll-hint">
+          <div class="scroll-arrow"></div>
+          <span>SCROLL TO DIVE</span>
+        </div>
+      </div>
+    </div>
+    <div class="zone-label">SUNLIGHT ZONE · 0–200m</div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §2  TWILIGHT ZONE
+  ═══════════════════════════════════════ -->
+  <section class="section section-twilight" id="sec-twilight" data-depth="200">
+    <div class="particles-container" id="particlesTwilight"></div>
+    <div class="bioluminescence" id="bioluminescence"></div>
+
+    <div class="narrative-bar" id="narr-twilight">
+      <span class="narr-text" data-text="The light is leaving you now. Somewhere below, something glows."></span>
+    </div>
+
+    <div class="section-content">
+      <div class="section-badge">200 – 1,000m</div>
+      <h2 class="section-title">TWILIGHT<br><em>ZONE</em></h2>
+      <p class="section-body">
+        Light fades to a ghostly blue. Pressure climbs to 100 atmospheres. Here, bioluminescent creatures
+        flash their own light — the only illumination in an eternal dusk.
+      </p>
+
+      <!-- Hover creatures → glow + tooltip -->
+      <div class="creature-cards">
+        <div class="creature-card" data-creature="lanternfish" tabindex="0">
+          <div class="creature-glow"></div>
+          <div class="creature-icon">🐟</div>
+          <h3>Lanternfish</h3>
+          <p>Photophores line their bodies like strings of living light.</p>
+          <div class="creature-tooltip">
+            <strong>Myctophidae</strong><br>
+            Depth: 200–1,000m &nbsp;·&nbsp; Length: 2–30cm<br>
+            Most abundant vertebrate on Earth — yet rarely seen.
+          </div>
+        </div>
+        <div class="creature-card" data-creature="squid" tabindex="0">
+          <div class="creature-glow"></div>
+          <div class="creature-icon">🦑</div>
+          <h3>Glass Squid</h3>
+          <p>Transparent bodies render them nearly invisible to predators.</p>
+          <div class="creature-tooltip">
+            <strong>Cranchiidae</strong><br>
+            Depth: 200–700m &nbsp;·&nbsp; Arms: 10<br>
+            Uses ammonia reservoirs for neutral buoyancy.
+          </div>
+        </div>
+        <div class="creature-card" data-creature="jellyfish" tabindex="0">
+          <div class="creature-glow"></div>
+          <div class="creature-icon">🪼</div>
+          <h3>Moon Jellyfish</h3>
+          <p>Pulsing rhythmically through the dim blue void.</p>
+          <div class="creature-tooltip">
+            <strong>Aurelia aurita</strong><br>
+            Depth: 0–1,000m &nbsp;·&nbsp; Lifespan: 12–18 months<br>
+            95% water. No brain. No heart. Still alive.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="zone-label">TWILIGHT ZONE · 200–1,000m</div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §3  MIDNIGHT ZONE
+  ═══════════════════════════════════════ -->
+  <section class="section section-midnight" id="sec-midnight" data-depth="1000">
+    <div class="midnight-particles" id="midnightParticles"></div>
+
+    <div class="narrative-bar" id="narr-midnight">
+      <span class="narr-text" data-text="Something moves in the dark. You cannot see it. It can see you."></span>
+    </div>
+
+    <div class="section-content content-right">
+      <div class="section-badge">1,000 – 4,000m</div>
+      <h2 class="section-title">MIDNIGHT<br><em>ZONE</em></h2>
+      <p class="section-body">
+        No sunlight. Ever. Temperatures near freezing. The pressure would crush a submarine hull.
+        Yet life persists — alien, slow, and ancient beyond reckoning.
+      </p>
+
+      <div class="pressure-display">
+        <div class="pressure-ring" id="midnightPressure">
+          <svg viewBox="0 0 160 160" class="pressure-svg">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(0,150,255,0.1)" stroke-width="8"/>
+            <circle cx="80" cy="80" r="70" fill="none" stroke="url(#blueGrad)" stroke-width="8"
+              stroke-dasharray="440" stroke-dashoffset="440" id="pressureCircle"
+              stroke-linecap="round" transform="rotate(-90 80 80)"/>
+            <defs>
+              <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0066ff"/>
+                <stop offset="100%" stop-color="#00ffff"/>
+              </linearGradient>
+            </defs>
+            <text x="80" y="70" text-anchor="middle" fill="rgba(150,200,255,0.7)" font-size="12" font-family="Space Mono,monospace">PRESSURE</text>
+            <text x="80" y="95" text-anchor="middle" fill="white" font-size="28" font-family="Space Mono,monospace" id="pressureNum">400</text>
+            <text x="80" y="115" text-anchor="middle" fill="rgba(150,200,255,0.7)" font-size="11" font-family="Space Mono,monospace">ATM</text>
+          </svg>
+        </div>
+        <div class="pressure-stats">
+          <div class="stat-item">
+            <span class="stat-val">2°C</span>
+            <span class="stat-key">Temperature</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">0%</span>
+            <span class="stat-key">Sunlight</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">~1%</span>
+            <span class="stat-key">Species Known</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hover anglerfish lure → fish emerges -->
+      <div class="anglerfish-zone">
+        <div class="anglerfish-wrapper" id="anglerWrapper">
+          <div class="anglerfish-body" id="anglerBody">🐡</div>
+          <div class="anglerfish-lure" id="anglerLure"></div>
+        </div>
+        <p class="anglerfish-label">Hover the light — attract prey</p>
+      </div>
+    </div>
+    <div class="zone-label">MIDNIGHT ZONE · 1,000–4,000m</div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §4  ABYSSAL ZONE
+  ═══════════════════════════════════════ -->
+  <section class="section section-abyssal" id="sec-abyssal" data-depth="4000">
+    <div class="abyssal-bg"></div>
+
+    <div class="narrative-bar" id="narr-abyssal">
+      <span class="narr-text" data-text="You are deeper than the mountains are tall. The silence is absolute."></span>
+    </div>
+
+    <div class="section-content content-center">
+      <div class="section-badge">4,000 – 6,000m</div>
+      <h2 class="section-title text-center">ABYSSAL<br><em>PLAINS</em></h2>
+      <p class="section-body text-center">
+        The vast, flat floor of the ocean. Pitch black. Near-freezing. Yet hydrothermal vents erupt
+        with scalding water, feeding ecosystems powered not by sunlight — but by chemistry.
+      </p>
+
+      <div class="vent-scene" id="ventScene">
+        <div class="vent-base"></div>
+        <div class="vent-smoke"></div>
+        <div class="vent-smoke" style="animation-delay:0.8s;left:42%"></div>
+        <div class="vent-smoke" style="animation-delay:1.6s;left:58%"></div>
+        <div class="vent-label">Hydrothermal Vent · 400°C</div>
+        <div class="vent-creatures">
+          <div class="vent-creature">🦐 Vent Shrimp</div>
+          <div class="vent-creature">🪱 Tube Worms</div>
+          <div class="vent-creature">🦀 Yeti Crab</div>
+        </div>
+      </div>
+
+      <!-- Click sonar → pulse + reveal hidden objects -->
+      <div class="sonar-sweep" id="sonarSweep">
+        <div class="sonar-bg" id="sonarBg">
+          <div class="sonar-line" id="sonarLine"></div>
+          <div class="sonar-blip" style="top:30%;left:60%" data-label="Seamount"></div>
+          <div class="sonar-blip" style="top:55%;left:30%;animation-delay:1s" data-label="Wreck"></div>
+          <div class="sonar-blip" style="top:70%;left:75%;animation-delay:2s" data-label="Unknown"></div>
+          <div class="sonar-hidden" id="sh1" style="top:18%;left:44%">🐙</div>
+          <div class="sonar-hidden" id="sh2" style="top:62%;left:53%">🦴</div>
+          <div class="sonar-hidden" id="sh3" style="top:40%;left:20%">🚢</div>
+        </div>
+        <p class="sonar-label">ACTIVE SONAR — ABYSSAL PLAIN</p>
+        <p class="sonar-click-hint">[ CLICK TO PULSE ]</p>
+      </div>
+    </div>
+    <div class="zone-label">ABYSSAL ZONE · 4,000–6,000m</div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §5  HADAL ZONE
+  ═══════════════════════════════════════ -->
+  <section class="section section-hadal" id="sec-hadal" data-depth="6000">
+    <div class="hadal-cracks"></div>
+    <div class="hadal-particles" id="hadalParticles"></div>
+
+    <div class="narrative-bar" id="narr-hadal">
+      <span class="narr-text" data-text="This is the last place. The pressure is 1,100 times what you feel on the surface."></span>
+    </div>
+
+    <div class="section-content content-center">
+      <div class="section-badge">6,000 – 11,000m</div>
+      <h2 class="section-title text-center">THE<br><em>HADAL</em><br>TRENCHES</h2>
+      <p class="section-body text-center">
+        The deepest places on Earth. Mariana Trench — 11,034 meters. A pressure of 1,100 atmospheres.
+        The last frontier. And somehow — <strong>life finds a way.</strong>
+      </p>
+
+      <div class="trench-depth-display">
+        <div class="trench-number" id="trenchCounter">0</div>
+        <div class="trench-unit">METERS BELOW SURFACE</div>
+        <div class="trench-compare">
+          <div class="compare-item">
+            <div class="compare-bar" style="height:29px;background:rgba(255,200,0,0.6)"></div>
+            <span>Eiffel Tower<br>330m</span>
+          </div>
+          <div class="compare-item">
+            <div class="compare-bar" style="height:80px;background:rgba(255,100,0,0.6)"></div>
+            <span>Burj Khalifa<br>828m</span>
+          </div>
+          <div class="compare-item">
+            <div class="compare-bar" style="height:240px;background:rgba(0,200,255,0.6)"></div>
+            <span>Mount Everest<br>8,849m</span>
+          </div>
+          <div class="compare-item">
+            <div class="compare-bar hadal-bar" style="height:299px"></div>
+            <span>Mariana Trench<br>11,034m</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="zone-label">HADAL ZONE · 6,000–11,034m</div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §6  REAL-WORLD IMPACT
+  ═══════════════════════════════════════ -->
+  <section class="section section-impact" id="sec-impact">
+    <div class="impact-bg"></div>
+    <div class="section-content content-center">
+      <div class="section-badge">THE REALITY</div>
+      <h2 class="section-title text-center">WE ARE<br><em>FAILING</em><br>THE DEEP</h2>
+      <div class="impact-grid">
+        <div class="impact-card">
+          <div class="impact-number" data-target="95">0</div>
+          <div class="impact-unit">%</div>
+          <p>of our oceans remain <strong>unexplored</strong></p>
+        </div>
+        <div class="impact-card">
+          <div class="impact-number" data-target="8">0</div>
+          <div class="impact-unit">M tons</div>
+          <p>of plastic enter the ocean <strong>every year</strong></p>
+        </div>
+        <div class="impact-card">
+          <div class="impact-number" data-target="50">0</div>
+          <div class="impact-unit">%</div>
+          <p>of coral reefs lost <strong>since 1950</strong></p>
+        </div>
+        <div class="impact-card">
+          <div class="impact-number" data-target="1000">0</div>
+          <div class="impact-unit">+</div>
+          <p>new deep-sea species found <strong>each year</strong></p>
+        </div>
+      </div>
+      <div class="impact-statement">
+        <p>"The ocean is not a dump. It is a world."</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       §7  CINEMATIC ENDING
+  ═══════════════════════════════════════ -->
+  <section class="section section-ending" id="sec-ending">
+    <div class="ending-void"></div>
+    <div class="ending-particles" id="endingParticles"></div>
+
+    <!-- Heartbeat EKG line -->
+    <div class="heartbeat-wrap" id="heartbeatWrap">
+      <svg viewBox="0 0 500 60" width="100%" height="60" preserveAspectRatio="none">
+        <polyline id="hbLine"
+          points="0,30 80,30 100,10 120,50 140,5 160,55 180,30 500,30"
+          fill="none" stroke="rgba(0,212,255,0.5)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="ending-content" id="endingContent">
+      <div class="ending-line" id="el1">We have mapped more of the surface of Mars</div>
+      <div class="ending-line" id="el2">than the floor of our own oceans.</div>
+      <div class="ending-divider"></div>
+      <div class="ending-big"  id="el3">The unknown is still here.</div>
+      <div class="ending-sub"  id="el4">It is waiting.</div>
+
+      <div class="ending-actions" id="endingActions">
+        <button class="resurface-btn" id="resurfaceBtn">↑ RESURFACE</button>
+        <a class="impact-link"
+           href="https://oceanservice.noaa.gov/facts/exploration.html"
+           target="_blank" rel="noopener noreferrer">
+          Learn more →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
